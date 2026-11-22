@@ -1,0 +1,7 @@
+node_modules
+.git
+.env
+*.log
+Dockerfile
+Caddyfile
+nginx.conf

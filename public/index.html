@@ -1,0 +1,1827 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Airyap — Realtime Voice & Text Stranger Chat</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #0b0f19;
+      --card: #131b2e;
+      --card-hover: #18223a;
+      --border: #232f48;
+      --text: #f1f5f9;
+      --text-muted: #94a3b8;
+      --accent: #6366f1;
+      --accent-hover: #4f46e5;
+      --accent-glow: rgba(99, 102, 241, 0.35);
+      --success: #10b981;
+      --danger: #ef4444;
+      --warning: #f59e0b;
+      --bubble-me: #4f46e5;
+      --bubble-them: #1e293b;
+      --avatar-coral: #f43f5e;
+      --avatar-ocean: #0ea5e9;
+      --avatar-sunset: #f97316;
+      --avatar-emerald: #10b981;
+      --avatar-violet: #8b5cf6;
+      --avatar-amber: #eab308;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+    }
+
+    body {
+      background-color: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow-x: hidden;
+    }
+
+    /* Header */
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 1rem 1.5rem;
+      border-bottom: 1px solid var(--border);
+      background: rgba(11, 15, 25, 0.85);
+      backdrop-filter: blur(12px);
+      position: sticky;
+      top: 0;
+      z-index: 50;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      text-decoration: none;
+      color: inherit;
+    }
+
+    .brand-icon {
+      width: 36px;
+      height: 36px;
+      background: linear-gradient(135deg, #6366f1, #a855f7);
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 1.2rem;
+      box-shadow: 0 4px 14px var(--accent-glow);
+    }
+
+    .brand-name {
+      font-weight: 800;
+      font-size: 1.3rem;
+      letter-spacing: -0.02em;
+      background: linear-gradient(135deg, #ffffff, #cbd5e1);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .header-stats {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      background: rgba(255, 255, 255, 0.05);
+      padding: 0.4rem 0.85rem;
+      border-radius: 9999px;
+      border: 1px solid var(--border);
+    }
+
+    .pulse-dot {
+      width: 8px;
+      height: 8px;
+      background-color: var(--success);
+      border-radius: 50%;
+      box-shadow: 0 0 10px var(--success);
+      animation: pulse 2s infinite;
+    }
+
+    @keyframes pulse {
+      0% { transform: scale(0.95); opacity: 0.8; }
+      50% { transform: scale(1.3); opacity: 1; }
+      100% { transform: scale(0.95); opacity: 0.8; }
+    }
+
+    /* Container Views */
+    main {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      max-width: 1200px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 1.5rem;
+    }
+
+    .view {
+      display: none;
+      width: 100%;
+      flex-direction: column;
+      animation: fadeIn 0.25s ease-out;
+    }
+
+    .view.active {
+      display: flex;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* LOBBY VIEW */
+    .lobby-container {
+      max-width: 640px;
+      margin: 1rem auto 3rem;
+      width: 100%;
+    }
+
+    .hero-title {
+      font-size: 2.25rem;
+      font-weight: 800;
+      line-height: 1.2;
+      text-align: center;
+      margin-bottom: 0.75rem;
+      background: linear-gradient(135deg, #ffffff, #94a3b8);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .hero-subtitle {
+      text-align: center;
+      color: var(--text-muted);
+      font-size: 1rem;
+      margin-bottom: 2rem;
+    }
+
+    .setup-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 1.75rem;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
+      display: flex;
+      flex-direction: column;
+      gap: 1.5rem;
+    }
+
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+
+    .form-label {
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .form-input, .form-select {
+      background: rgba(11, 15, 25, 0.7);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 0.75rem 1rem;
+      border-radius: 12px;
+      font-size: 0.95rem;
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+
+    .form-input:focus, .form-select:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-glow);
+    }
+
+    /* Mode selector tabs */
+    .mode-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.75rem;
+    }
+
+    .mode-card {
+      border: 2px solid var(--border);
+      background: rgba(11, 15, 25, 0.5);
+      border-radius: 14px;
+      padding: 1rem;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      transition: all 0.2s;
+    }
+
+    .mode-card:hover {
+      background: var(--card-hover);
+    }
+
+    .mode-card.selected {
+      border-color: var(--accent);
+      background: rgba(99, 102, 241, 0.12);
+      box-shadow: 0 0 14px var(--accent-glow);
+    }
+
+    .mode-icon {
+      font-size: 1.5rem;
+    }
+
+    .mode-info h4 {
+      font-size: 0.95rem;
+      font-weight: 700;
+    }
+
+    .mode-info p {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+    }
+
+    /* Avatar colors */
+    .avatar-colors {
+      display: flex;
+      gap: 0.6rem;
+      flex-wrap: wrap;
+    }
+
+    .avatar-choice {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      cursor: pointer;
+      border: 3px solid transparent;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.8rem;
+      transition: transform 0.15s, border-color 0.15s;
+    }
+
+    .avatar-choice:hover {
+      transform: scale(1.1);
+    }
+
+    .avatar-choice.selected {
+      border-color: #ffffff;
+      transform: scale(1.15);
+      box-shadow: 0 0 12px rgba(255, 255, 255, 0.4);
+    }
+
+    /* Tags */
+    .tags-container {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.45rem;
+      margin-top: 0.25rem;
+    }
+
+    .tag-chip {
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      padding: 0.35rem 0.75rem;
+      border-radius: 9999px;
+      font-size: 0.8rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.15s;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+    }
+
+    .tag-chip:hover {
+      border-color: #64748b;
+      color: var(--text);
+    }
+
+    .tag-chip.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
+      box-shadow: 0 2px 8px var(--accent-glow);
+    }
+
+    .tag-input-row {
+      display: flex;
+      gap: 0.5rem;
+      margin-top: 0.5rem;
+    }
+
+    .btn-add-tag {
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 0 0.85rem;
+      border-radius: 10px;
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 0.85rem;
+    }
+
+    .btn-add-tag:hover {
+      background: rgba(255, 255, 255, 0.15);
+    }
+
+    /* Main CTA button */
+    .btn-primary {
+      background: linear-gradient(135deg, #6366f1, #8b5cf6);
+      border: none;
+      color: #ffffff;
+      padding: 1rem 1.5rem;
+      border-radius: 14px;
+      font-size: 1.05rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+      box-shadow: 0 8px 24px var(--accent-glow);
+      transition: all 0.2s;
+    }
+
+    .btn-primary:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 12px 28px rgba(99, 102, 241, 0.5);
+    }
+
+    .btn-primary:active {
+      transform: translateY(0);
+    }
+
+    .safety-disclaimer {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      text-align: center;
+      line-height: 1.4;
+      margin-top: 0.5rem;
+    }
+
+    /* SEARCHING VIEW */
+    .search-container {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      margin: auto;
+      padding: 4rem 1rem;
+      text-align: center;
+    }
+
+    .radar {
+      position: relative;
+      width: 140px;
+      height: 140px;
+      margin-bottom: 2rem;
+    }
+
+    .radar-circle {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      border: 2px solid var(--accent);
+      opacity: 0;
+      animation: radarRipples 2.4s cubic-bezier(0.1, 0.2, 0.3, 1) infinite;
+    }
+
+    .radar-circle:nth-child(2) { animation-delay: 0.8s; }
+    .radar-circle:nth-child(3) { animation-delay: 1.6s; }
+
+    .radar-center {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: 54px;
+      height: 54px;
+      background: linear-gradient(135deg, #6366f1, #a855f7);
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.5rem;
+      box-shadow: 0 0 20px var(--accent-glow);
+    }
+
+    @keyframes radarRipples {
+      0% { transform: scale(0.3); opacity: 0.9; }
+      100% { transform: scale(1.8); opacity: 0; }
+    }
+
+    .search-title {
+      font-size: 1.5rem;
+      font-weight: 700;
+      margin-bottom: 0.5rem;
+    }
+
+    .search-tags {
+      display: flex;
+      gap: 0.4rem;
+      justify-content: center;
+      margin-top: 1rem;
+      margin-bottom: 2rem;
+      flex-wrap: wrap;
+    }
+
+    .btn-cancel {
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 0.75rem 1.75rem;
+      border-radius: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .btn-cancel:hover {
+      background: rgba(239, 68, 68, 0.15);
+      border-color: var(--danger);
+      color: var(--danger);
+    }
+
+    /* CHAT VIEW */
+    .chat-container {
+      display: flex;
+      flex-direction: column;
+      height: calc(100vh - 120px);
+      max-height: 850px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      overflow: hidden;
+      box-shadow: 0 12px 40px rgba(0, 0, 0, 0.45);
+    }
+
+    /* Chat top bar */
+    .chat-topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0.85rem 1.25rem;
+      background: rgba(11, 15, 25, 0.7);
+      border-bottom: 1px solid var(--border);
+      gap: 1rem;
+      flex-wrap: wrap;
+    }
+
+    .partner-profile {
+      display: flex;
+      align-items: center;
+      gap: 0.85rem;
+    }
+
+    .partner-avatar {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      background: var(--avatar-coral);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      font-size: 1.1rem;
+      flex-shrink: 0;
+    }
+
+    .partner-details h3 {
+      font-size: 1rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .partner-mood {
+      font-size: 0.75rem;
+      padding: 0.15rem 0.5rem;
+      background: rgba(255, 255, 255, 0.08);
+      border-radius: 9999px;
+      color: var(--text-muted);
+    }
+
+    .partner-country {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+    }
+
+    .shared-tags-row {
+      display: flex;
+      gap: 0.35rem;
+      align-items: center;
+    }
+
+    .shared-tag {
+      background: rgba(16, 185, 129, 0.15);
+      border: 1px solid rgba(16, 185, 129, 0.4);
+      color: #34d399;
+      font-size: 0.72rem;
+      padding: 0.15rem 0.5rem;
+      border-radius: 9999px;
+      font-weight: 600;
+    }
+
+    .chat-actions {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .btn-action {
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 0.55rem 0.95rem;
+      border-radius: 10px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      transition: all 0.15s;
+    }
+
+    .btn-action:hover {
+      background: rgba(255, 255, 255, 0.12);
+    }
+
+    .btn-skip {
+      background: rgba(99, 102, 241, 0.2);
+      border-color: var(--accent);
+      color: #a5b4fc;
+    }
+
+    .btn-skip:hover {
+      background: var(--accent);
+      color: #ffffff;
+    }
+
+    .btn-danger-action:hover {
+      background: rgba(239, 68, 68, 0.2);
+      border-color: var(--danger);
+      color: #fca5a5;
+    }
+
+    /* Voice panel bar */
+    .voice-bar {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0.65rem 1.25rem;
+      background: rgba(16, 185, 129, 0.08);
+      border-bottom: 1px solid rgba(16, 185, 129, 0.2);
+      font-size: 0.85rem;
+    }
+
+    .voice-bar.active {
+      display: flex;
+    }
+
+    .voice-status {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      color: #34d399;
+      font-weight: 600;
+    }
+
+    .audio-waves {
+      display: flex;
+      align-items: center;
+      gap: 3px;
+      height: 18px;
+    }
+
+    .wave-bar {
+      width: 3px;
+      height: 6px;
+      background-color: #34d399;
+      border-radius: 2px;
+      animation: soundWave 1.2s infinite ease-in-out;
+    }
+
+    .wave-bar:nth-child(2) { animation-delay: 0.2s; height: 12px; }
+    .wave-bar:nth-child(3) { animation-delay: 0.4s; height: 16px; }
+    .wave-bar:nth-child(4) { animation-delay: 0.6s; height: 10px; }
+    .wave-bar:nth-child(5) { animation-delay: 0.8s; height: 14px; }
+
+    @keyframes soundWave {
+      0%, 100% { transform: scaleY(0.4); }
+      50% { transform: scaleY(1.4); }
+    }
+
+    .btn-mic-toggle {
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 0.4rem 0.8rem;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 0.8rem;
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+    }
+
+    .btn-mic-toggle.muted {
+      background: rgba(239, 68, 68, 0.2);
+      border-color: var(--danger);
+      color: #fca5a5;
+    }
+
+    /* Chat Messages Body */
+    .chat-body {
+      flex: 1;
+      padding: 1.25rem;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+    }
+
+    .system-msg {
+      text-align: center;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      background: rgba(255, 255, 255, 0.04);
+      padding: 0.4rem 0.8rem;
+      border-radius: 9999px;
+      align-self: center;
+      max-width: 80%;
+      border: 1px solid rgba(255, 255, 255, 0.06);
+    }
+
+    .msg-row {
+      display: flex;
+      flex-direction: column;
+      max-width: 70%;
+    }
+
+    .msg-row.me {
+      align-self: flex-end;
+      align-items: flex-end;
+    }
+
+    .msg-row.them {
+      align-self: flex-start;
+      align-items: flex-start;
+    }
+
+    .msg-bubble {
+      padding: 0.75rem 1rem;
+      border-radius: 16px;
+      font-size: 0.95rem;
+      line-height: 1.45;
+      word-break: break-word;
+    }
+
+    .msg-row.me .msg-bubble {
+      background: var(--bubble-me);
+      color: #ffffff;
+      border-bottom-right-radius: 4px;
+      box-shadow: 0 4px 12px var(--accent-glow);
+    }
+
+    .msg-row.them .msg-bubble {
+      background: var(--bubble-them);
+      color: var(--text);
+      border-bottom-left-radius: 4px;
+      border: 1px solid var(--border);
+    }
+
+    .msg-time {
+      font-size: 0.7rem;
+      color: var(--text-muted);
+      margin-top: 0.25rem;
+      padding: 0 0.25rem;
+    }
+
+    .typing-status {
+      display: none;
+      align-self: flex-start;
+      align-items: center;
+      gap: 0.5rem;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      padding: 0.35rem 0.75rem;
+      background: rgba(255, 255, 255, 0.03);
+      border-radius: 9999px;
+    }
+
+    .typing-dots {
+      display: inline-flex;
+      gap: 3px;
+    }
+
+    .typing-dots span {
+      width: 4px;
+      height: 4px;
+      background: var(--text-muted);
+      border-radius: 50%;
+      animation: typingBounce 1.4s infinite;
+    }
+
+    .typing-dots span:nth-child(2) { animation-delay: 0.2s; }
+    .typing-dots span:nth-child(3) { animation-delay: 0.4s; }
+
+    @keyframes typingBounce {
+      0%, 80%, 100% { transform: translateY(0); }
+      40% { transform: translateY(-4px); }
+    }
+
+    /* Partner left notification banner */
+    .partner-left-banner {
+      display: none;
+      background: rgba(239, 68, 68, 0.12);
+      border: 1px solid rgba(239, 68, 68, 0.3);
+      border-radius: 12px;
+      padding: 1rem;
+      text-align: center;
+      margin: 0.5rem 0;
+      flex-direction: column;
+      gap: 0.6rem;
+      align-items: center;
+    }
+
+    .partner-left-banner.show {
+      display: flex;
+    }
+
+    /* Chat bottom input */
+    .chat-bottom {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      padding: 0.85rem 1.25rem;
+      background: rgba(11, 15, 25, 0.85);
+      border-top: 1px solid var(--border);
+    }
+
+    .chat-input {
+      flex: 1;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 0.75rem 1rem;
+      border-radius: 12px;
+      font-size: 0.95rem;
+      outline: none;
+      transition: border-color 0.15s;
+    }
+
+    .chat-input:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 2px var(--accent-glow);
+    }
+
+    .btn-send {
+      background: var(--accent);
+      border: none;
+      color: #ffffff;
+      padding: 0.75rem 1.25rem;
+      border-radius: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+      transition: background 0.15s;
+    }
+
+    .btn-send:hover {
+      background: var(--accent-hover);
+    }
+
+    /* Tic-Tac-Toe Drawer/Modal */
+    .game-modal {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.75);
+      backdrop-filter: blur(8px);
+      z-index: 100;
+      align-items: center;
+      justify-content: center;
+      padding: 1rem;
+    }
+
+    .game-modal.show {
+      display: flex;
+    }
+
+    .game-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      width: 100%;
+      max-width: 380px;
+      padding: 1.5rem;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6);
+      display: flex;
+      flex-direction: column;
+      gap: 1.25rem;
+    }
+
+    .game-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .game-header h3 {
+      font-size: 1.1rem;
+      font-weight: 700;
+    }
+
+    .btn-close-game {
+      background: none;
+      border: none;
+      color: var(--text-muted);
+      font-size: 1.5rem;
+      cursor: pointer;
+    }
+
+    .game-board {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      width: 100%;
+      aspect-ratio: 1;
+    }
+
+    .game-cell {
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      font-size: 2.2rem;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: background 0.15s, transform 0.1s;
+    }
+
+    .game-cell:hover:not(.taken) {
+      background: rgba(255, 255, 255, 0.12);
+      transform: scale(0.98);
+    }
+
+    .game-cell.x {
+      color: #60a5fa;
+    }
+
+    .game-cell.o {
+      color: #f43f5e;
+    }
+
+    .game-status-text {
+      text-align: center;
+      font-weight: 600;
+      font-size: 0.95rem;
+      color: var(--text-muted);
+    }
+
+    /* Report Modal */
+    .report-modal {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.75);
+      backdrop-filter: blur(8px);
+      z-index: 110;
+      align-items: center;
+      justify-content: center;
+      padding: 1rem;
+    }
+
+    .report-modal.show {
+      display: flex;
+    }
+
+    /* Responsive */
+    @media (max-width: 768px) {
+      main { padding: 0.75rem; }
+      .hero-title { font-size: 1.75rem; }
+      .mode-grid { grid-template-columns: 1fr; }
+      .chat-topbar { padding: 0.6rem 0.85rem; }
+      .partner-details h3 { font-size: 0.9rem; }
+      .chat-actions .btn-action span.label { display: none; }
+      .btn-action { padding: 0.5rem 0.65rem; }
+      .chat-container { height: calc(100vh - 100px); border-radius: 14px; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Navigation / Header -->
+  <header>
+    <a href="#" class="brand">
+      <div class="brand-icon">A</div>
+      <span class="brand-name">Airyap</span>
+    </a>
+    <div class="header-stats">
+      <div class="pulse-dot"></div>
+      <span id="online-counter">1 stranger online</span>
+    </div>
+  </header>
+
+  <!-- Main Container -->
+  <main>
+    <!-- Hidden audio element for remote WebRTC voice -->
+    <audio id="remote-audio" autoplay playsinline></audio>
+
+    <!-- 1. LOBBY VIEW -->
+    <section id="view-lobby" class="view active">
+      <div class="lobby-container">
+        <h1 class="hero-title">Talk with strangers who share your vibe.</h1>
+        <p class="hero-subtitle">Anonymous, real-time voice and text matching based on shared interests.</p>
+
+        <div class="setup-card">
+          <!-- Mode Selector -->
+          <div class="form-group">
+            <label class="form-label">Select Chat Mode</label>
+            <div class="mode-grid">
+              <div class="mode-card selected" data-mode="voice" id="mode-voice">
+                <span class="mode-icon">🎙️</span>
+                <div class="mode-info">
+                  <h4>Voice Chat</h4>
+                  <p>WebRTC high quality voice + text</p>
+                </div>
+              </div>
+              <div class="mode-card" data-mode="text" id="mode-text">
+                <span class="mode-icon">💬</span>
+                <div class="mode-info">
+                  <h4>Text Only</h4>
+                  <p>Fast, quiet text messaging</p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Display Name -->
+          <div class="form-group">
+            <label class="form-label" for="input-name">Your Nickname</label>
+            <input type="text" id="input-name" class="form-input" placeholder="e.g. NeonVoyager" maxlength="24" />
+          </div>
+
+          <!-- Avatar Color & Mood -->
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+            <div class="form-group">
+              <label class="form-label">Avatar Color</label>
+              <div class="avatar-colors" id="avatar-picker">
+                <div class="avatar-choice selected" data-color="coral" style="background: var(--avatar-coral);">🌸</div>
+                <div class="avatar-choice" data-color="ocean" style="background: var(--avatar-ocean);">🌊</div>
+                <div class="avatar-choice" data-color="sunset" style="background: var(--avatar-sunset);">🔥</div>
+                <div class="avatar-choice" data-color="emerald" style="background: var(--avatar-emerald);">🍃</div>
+                <div class="avatar-choice" data-color="violet" style="background: var(--avatar-violet);">⚡</div>
+                <div class="avatar-choice" data-color="amber" style="background: var(--avatar-amber);">✨</div>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" for="select-mood">Current Mood</label>
+              <select id="select-mood" class="form-select">
+                <option value="Curious">Curious 🤔</option>
+                <option value="Chill" selected>Chill ☕</option>
+                <option value="Excited">Excited 🎉</option>
+                <option value="Bored">Bored 🥱</option>
+                <option value="Deep Talk">Deep Talk 🌌</option>
+                <option value="Gamer">Gamer 🎮</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Region & Gender Preferences -->
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+            <div class="form-group">
+              <label class="form-label" for="select-country">Country / Region</label>
+              <select id="select-country" class="form-select">
+                <option value="Worldwide" selected>Worldwide 🌍</option>
+                <option value="United States">United States 🇺🇸</option>
+                <option value="India">India 🇮🇳</option>
+                <option value="United Kingdom">United Kingdom 🇬🇧</option>
+                <option value="Canada">Canada 🇨🇦</option>
+                <option value="Australia">Australia 🇦🇺</option>
+                <option value="Germany">Germany 🇩🇪</option>
+                <option value="France">France 🇫🇷</option>
+                <option value="Japan">Japan 🇯🇵</option>
+                <option value="Brazil">Brazil 🇧🇷</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" for="select-want-gender">Match With</label>
+              <select id="select-want-gender" class="form-select">
+                <option value="any" selected>Anyone</option>
+                <option value="male">Male</option>
+                <option value="female">Female</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Interests -->
+          <div class="form-group">
+            <label class="form-label">Interests (Pick up to 6)</label>
+            <div class="tags-container" id="preset-tags">
+              <span class="tag-chip" data-tag="tech">#tech</span>
+              <span class="tag-chip" data-tag="music">#music</span>
+              <span class="tag-chip" data-tag="gaming">#gaming</span>
+              <span class="tag-chip" data-tag="anime">#anime</span>
+              <span class="tag-chip" data-tag="movies">#movies</span>
+              <span class="tag-chip" data-tag="coding">#coding</span>
+              <span class="tag-chip" data-tag="philosophy">#philosophy</span>
+              <span class="tag-chip" data-tag="fitness">#fitness</span>
+              <span class="tag-chip" data-tag="memes">#memes</span>
+              <span class="tag-chip" data-tag="travel">#travel</span>
+            </div>
+            <div class="tag-input-row">
+              <input type="text" id="input-custom-tag" class="form-input" placeholder="Type custom tag & hit Enter" />
+              <button type="button" id="btn-add-tag" class="btn-add-tag">+ Add</button>
+            </div>
+          </div>
+
+          <!-- 18+ Age Gate & Terms Checkbox -->
+          <div style="display: flex; align-items: flex-start; gap: 0.65rem; font-size: 0.85rem; color: var(--text-muted); margin-top: 0.25rem;">
+            <input type="checkbox" id="check-age" checked style="margin-top: 0.2rem; cursor: pointer; accent-color: var(--accent);" />
+            <label for="check-age" style="cursor: pointer; line-height: 1.4;">
+              I certify that I am at least <strong>18 years old</strong> and agree to the <a href="/terms.html" target="_blank" style="color: #818cf8; text-decoration: underline;">Terms of Service</a> & <a href="/privacy.html" target="_blank" style="color: #818cf8; text-decoration: underline;">Privacy Policy</a>.
+            </label>
+          </div>
+
+          <!-- Action Button -->
+          <button id="btn-start" class="btn-primary">
+            <span>Find a Stranger</span>
+            <span>→</span>
+          </button>
+
+          <p class="safety-disclaimer">
+            🔒 Anonymous matching. Voice audio is encrypted peer-to-peer (WebRTC). Toxic behavior, harassment, and nudity lead to permanent bans.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. SEARCHING / WAITING VIEW -->
+    <section id="view-searching" class="view">
+      <div class="search-container">
+        <div class="radar">
+          <div class="radar-circle"></div>
+          <div class="radar-circle"></div>
+          <div class="radar-circle"></div>
+          <div class="radar-center" id="radar-icon">🎙️</div>
+        </div>
+        <h2 class="search-title">Looking for a conversation partner...</h2>
+        <p class="hero-subtitle">Matching based on language, region, and shared interests.</p>
+        <div class="search-tags" id="search-active-tags"></div>
+        <button id="btn-cancel-search" class="btn-cancel">Cancel Search</button>
+      </div>
+    </section>
+
+    <!-- 3. ACTIVE CHAT VIEW -->
+    <section id="view-chat" class="view">
+      <div class="chat-container">
+        <!-- Top bar with partner info and room controls -->
+        <div class="chat-topbar">
+          <div class="partner-profile">
+            <div class="partner-avatar" id="partner-avatar">?</div>
+            <div class="partner-details">
+              <h3>
+                <span id="partner-name">Stranger</span>
+                <span class="partner-mood" id="partner-mood">Curious</span>
+              </h3>
+              <div class="partner-country" id="partner-country">Worldwide</div>
+            </div>
+            <div class="shared-tags-row" id="shared-tags-container"></div>
+          </div>
+
+          <div class="chat-actions">
+            <button id="btn-game" class="btn-action" title="Play Tic-Tac-Toe">
+              <span>🎮</span>
+              <span class="label">Minigame</span>
+            </button>
+            <button id="btn-skip" class="btn-action btn-skip" title="Skip to next stranger (Esc)">
+              <span>⏭️</span>
+              <span class="label">Next</span>
+            </button>
+            <button id="btn-leave" class="btn-action btn-danger-action" title="Leave room">
+              <span>🚪</span>
+              <span class="label">Leave</span>
+            </button>
+            <button id="btn-report-modal" class="btn-action btn-danger-action" title="Report user">
+              <span>⚠️</span>
+            </button>
+            <button id="btn-block" class="btn-action btn-danger-action" title="Block user">
+              <span>🚫</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Voice Call Status Bar (Active when in voice mode) -->
+        <div class="voice-bar" id="voice-bar">
+          <div class="voice-status">
+            <div class="audio-waves" id="audio-waves">
+              <div class="wave-bar"></div>
+              <div class="wave-bar"></div>
+              <div class="wave-bar"></div>
+              <div class="wave-bar"></div>
+              <div class="wave-bar"></div>
+            </div>
+            <span id="voice-status-text">Voice Connected</span>
+          </div>
+          <button id="btn-toggle-mic" class="btn-mic-toggle">
+            <span id="mic-icon">🎙️</span>
+            <span id="mic-text">Mute Mic</span>
+          </button>
+        </div>
+
+        <!-- Message Body -->
+        <div class="chat-body" id="chat-messages">
+          <div class="system-msg">Connected with a stranger. Say hi! Keep conversations friendly and respectful.</div>
+        </div>
+
+        <!-- Typing status indicator -->
+        <div class="typing-status" id="typing-indicator">
+          <span id="typing-name">Stranger</span> is typing
+          <div class="typing-dots">
+            <span></span><span></span><span></span>
+          </div>
+        </div>
+
+        <!-- Partner left banner -->
+        <div class="partner-left-banner" id="partner-left-banner">
+          <strong id="partner-left-text">Stranger has left the conversation.</strong>
+          <button id="btn-find-next" class="btn-primary" style="padding: 0.6rem 1.2rem; font-size: 0.9rem;">
+            Find New Stranger (Space)
+          </button>
+        </div>
+
+        <!-- Message Input Bar -->
+        <div class="chat-bottom">
+          <input type="text" id="chat-input" class="chat-input" placeholder="Type a message... (Press Enter to send)" autocomplete="off" maxlength="500" />
+          <button id="btn-send" class="btn-send">Send</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Tic-Tac-Toe Modal -->
+  <div class="game-modal" id="game-modal">
+    <div class="game-card">
+      <div class="game-header">
+        <h3>Tic-Tac-Toe</h3>
+        <button class="btn-close-game" id="btn-close-game">&times;</button>
+      </div>
+      <div class="game-status-text" id="game-status-text">Waiting for game start...</div>
+      <div class="game-board" id="game-board">
+        <div class="game-cell" data-index="0"></div>
+        <div class="game-cell" data-index="1"></div>
+        <div class="game-cell" data-index="2"></div>
+        <div class="game-cell" data-index="3"></div>
+        <div class="game-cell" data-index="4"></div>
+        <div class="game-cell" data-index="5"></div>
+        <div class="game-cell" data-index="6"></div>
+        <div class="game-cell" data-index="7"></div>
+        <div class="game-cell" data-index="8"></div>
+      </div>
+      <button id="btn-restart-game" class="btn-primary" style="padding: 0.65rem; font-size: 0.9rem;">New Match</button>
+    </div>
+  </div>
+
+  <!-- Report Modal -->
+  <div class="report-modal" id="report-modal">
+    <div class="game-card">
+      <div class="game-header">
+        <h3>Report User</h3>
+        <button class="btn-close-game" id="btn-close-report">&times;</button>
+      </div>
+      <p style="font-size: 0.85rem; color: var(--text-muted);">Please select a reason for reporting this peer. Reports are reviewed by moderators.</p>
+      <div class="form-group">
+        <label class="form-label" for="report-reason">Reason</label>
+        <select id="report-reason" class="form-select">
+          <option value="Inappropriate behavior">Inappropriate behavior</option>
+          <option value="Hate speech / Harassment">Hate speech / Harassment</option>
+          <option value="Spam / Bot">Spam / Bot</option>
+          <option value="Underage user">Underage user</option>
+          <option value="Other">Other</option>
+        </select>
+      </div>
+      <button id="btn-submit-report" class="btn-primary" style="background: var(--danger); padding: 0.75rem;">Submit Report</button>
+    </div>
+  </div>
+
+  <!-- Socket.IO client script -->
+  <script src="/socket.io/socket.io.js"></script>
+
+  <script>
+    // State
+    const state = {
+      socket: null,
+      mode: "voice",
+      name: "",
+      avatar: "coral",
+      mood: "Chill",
+      country: "Worldwide",
+      wantGender: "any",
+      interests: [],
+      currentRoom: null,
+      partner: null,
+      isInitiator: false,
+      peerConnection: null,
+      localStream: null,
+      isMuted: false,
+      iceServers: [{ urls: "stun:stun.l.google.com:19302" }],
+      typingTimeout: null,
+      isTyping: false
+    };
+
+    // Color maps
+    const avatarColors = {
+      coral: "#f43f5e",
+      ocean: "#0ea5e9",
+      sunset: "#f97316",
+      emerald: "#10b981",
+      violet: "#8b5cf6",
+      amber: "#eab308"
+    };
+
+    // DOM Elements
+    const views = {
+      lobby: document.getElementById("view-lobby"),
+      searching: document.getElementById("view-searching"),
+      chat: document.getElementById("view-chat")
+    };
+
+    const onlineCounter = document.getElementById("online-counter");
+    const inputName = document.getElementById("input-name");
+    const selectMood = document.getElementById("select-mood");
+    const selectCountry = document.getElementById("select-country");
+    const selectWantGender = document.getElementById("select-want-gender");
+    const presetTags = document.getElementById("preset-tags");
+    const inputCustomTag = document.getElementById("input-custom-tag");
+    const btnAddTag = document.getElementById("btn-add-tag");
+    const btnStart = document.getElementById("btn-start");
+    const btnCancelSearch = document.getElementById("btn-cancel-search");
+    const searchActiveTags = document.getElementById("search-active-tags");
+
+    // Chat view elements
+    const partnerAvatar = document.getElementById("partner-avatar");
+    const partnerName = document.getElementById("partner-name");
+    const partnerMood = document.getElementById("partner-mood");
+    const partnerCountry = document.getElementById("partner-country");
+    const sharedTagsContainer = document.getElementById("shared-tags-container");
+    const chatMessages = document.getElementById("chat-messages");
+    const chatInput = document.getElementById("chat-input");
+    const btnSend = document.getElementById("btn-send");
+    const typingIndicator = document.getElementById("typing-indicator");
+    const typingName = document.getElementById("typing-name");
+    const partnerLeftBanner = document.getElementById("partner-left-banner");
+    const partnerLeftText = document.getElementById("partner-left-text");
+    const btnFindNext = document.getElementById("btn-find-next");
+
+    // Actions
+    const btnSkip = document.getElementById("btn-skip");
+    const btnLeave = document.getElementById("btn-leave");
+    const btnGame = document.getElementById("btn-game");
+    const btnReportModal = document.getElementById("btn-report-modal");
+    const btnBlock = document.getElementById("btn-block");
+
+    // Voice elements
+    const voiceBar = document.getElementById("voice-bar");
+    const voiceStatusText = document.getElementById("voice-status-text");
+    const btnToggleMic = document.getElementById("btn-toggle-mic");
+    const micIcon = document.getElementById("mic-icon");
+    const micText = document.getElementById("mic-text");
+    const remoteAudio = document.getElementById("remote-audio");
+
+    // Modals
+    const gameModal = document.getElementById("game-modal");
+    const btnCloseGame = document.getElementById("btn-close-game");
+    const gameStatusText = document.getElementById("game-status-text");
+    const gameCells = document.querySelectorAll(".game-cell");
+    const btnRestartGame = document.getElementById("btn-restart-game");
+
+    const reportModal = document.getElementById("report-modal");
+    const btnCloseReport = document.getElementById("btn-close-report");
+    const btnSubmitReport = document.getElementById("btn-submit-report");
+    const reportReason = document.getElementById("report-reason");
+
+    // Random nickname generator
+    const sampleNames = ["SkyWalker", "CosmicDancer", "EchoWanderer", "VelvetRider", "CyberOwl", "SolarPulse", "PixelGhost", "MistyPine"];
+    inputName.value = sampleNames[Math.floor(Math.random() * sampleNames.length)];
+
+    // Initialize View Switcher
+    function showView(viewName) {
+      Object.keys(views).forEach(key => {
+        views[key].classList.toggle("active", key === viewName);
+      });
+    }
+
+    // Mode Selector
+    document.getElementById("mode-voice").addEventListener("click", () => {
+      state.mode = "voice";
+      document.getElementById("mode-voice").classList.add("selected");
+      document.getElementById("mode-text").classList.remove("selected");
+      document.getElementById("radar-icon").textContent = "🎙️";
+    });
+
+    document.getElementById("mode-text").addEventListener("click", () => {
+      state.mode = "text";
+      document.getElementById("mode-text").classList.add("selected");
+      document.getElementById("mode-voice").classList.remove("selected");
+      document.getElementById("radar-icon").textContent = "💬";
+    });
+
+    // Avatar Color Picker
+    document.querySelectorAll(".avatar-choice").forEach(choice => {
+      choice.addEventListener("click", () => {
+        document.querySelectorAll(".avatar-choice").forEach(c => c.classList.remove("selected"));
+        choice.classList.add("selected");
+        state.avatar = choice.dataset.color;
+      });
+    });
+
+    // Tags Management
+    presetTags.addEventListener("click", (e) => {
+      const chip = e.target.closest(".tag-chip");
+      if (!chip) return;
+      const tag = chip.dataset.tag;
+      if (chip.classList.contains("active")) {
+        chip.classList.remove("active");
+        state.interests = state.interests.filter(t => t !== tag);
+      } else {
+        if (state.interests.length >= 6) {
+          alert("Maximum 6 interests allowed.");
+          return;
+        }
+        chip.classList.add("active");
+        state.interests.push(tag);
+      }
+    });
+
+    function addCustomTag() {
+      const raw = inputCustomTag.value.trim().toLowerCase().replace(/^#/, "");
+      if (!raw) return;
+      if (state.interests.includes(raw)) {
+        inputCustomTag.value = "";
+        return;
+      }
+      if (state.interests.length >= 6) {
+        alert("Maximum 6 interests allowed.");
+        return;
+      }
+      state.interests.push(raw);
+      const span = document.createElement("span");
+      span.className = "tag-chip active";
+      span.dataset.tag = raw;
+      span.textContent = "#" + raw;
+      presetTags.appendChild(span);
+      inputCustomTag.value = "";
+    }
+
+    btnAddTag.addEventListener("click", addCustomTag);
+    inputCustomTag.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        addCustomTag();
+      }
+    });
+
+    // Fetch optional TURN/ICE configuration from server
+    fetch("/api/config")
+      .then(res => res.json())
+      .then(data => {
+        if (data && data.iceServers) state.iceServers = data.iceServers;
+      })
+      .catch(() => {});
+
+    // Socket Initialization
+    function initSocket() {
+      if (state.socket) return;
+      state.socket = io();
+
+      state.socket.on("connect", () => {
+        console.log("Connected to Airyap realtime server");
+      });
+
+      state.socket.on("stats", ({ online }) => {
+        onlineCounter.textContent = `${online} stranger${online === 1 ? "" : "s"} online`;
+      });
+
+      state.socket.on("matched", async (data) => {
+        handleMatched(data);
+      });
+
+      state.socket.on("message", ({ body, at }) => {
+        addMessage(body, "them", at);
+      });
+
+      state.socket.on("typing", (isTyping) => {
+        if (isTyping) {
+          typingName.textContent = state.partner ? state.partner.name : "Stranger";
+          typingIndicator.style.display = "flex";
+        } else {
+          typingIndicator.style.display = "none";
+        }
+      });
+
+      state.socket.on("partner-left", ({ reason }) => {
+        handlePartnerLeft(reason);
+      });
+
+      // WebRTC Signal Relays
+      state.socket.on("offer", async (offer) => {
+        await handleReceiveOffer(offer);
+      });
+
+      state.socket.on("answer", async (answer) => {
+        if (state.peerConnection) {
+          await state.peerConnection.setRemoteDescription(new RTCSessionDescription(answer));
+        }
+      });
+
+      state.socket.on("ice", async (candidate) => {
+        if (state.peerConnection && candidate) {
+          try {
+            await state.peerConnection.addIceCandidate(new RTCIceCandidate(candidate));
+          } catch (err) {
+            console.error("Error adding ICE candidate:", err);
+          }
+        }
+      });
+
+      // Minigame
+      state.socket.on("game", (game) => {
+        renderGame(game);
+      });
+
+      // System Warnings / Rate Limits
+      state.socket.on("system-warning", (msg) => {
+        alert(msg);
+      });
+    }
+
+    // Join Matchmaking
+    btnStart.addEventListener("click", () => {
+      const checkAge = document.getElementById("check-age");
+      if (checkAge && !checkAge.checked) {
+        alert("You must be at least 18 years old and agree to the Terms of Service to enter.");
+        return;
+      }
+
+      initSocket();
+      state.name = inputName.value.trim() || "Stranger";
+      state.mood = selectMood.value;
+      state.country = selectCountry.value;
+      state.wantGender = selectWantGender.value;
+
+      // Populate searching active tags
+      searchActiveTags.innerHTML = state.interests.map(t => `<span class="tag-chip active">#${t}</span>`).join("");
+
+      showView("searching");
+
+      state.socket.emit("join", {
+        name: state.name,
+        mode: state.mode,
+        interests: state.interests,
+        country: state.country,
+        wantGender: state.wantGender,
+        avatar: state.avatar,
+        mood: state.mood
+      });
+    });
+
+    btnCancelSearch.addEventListener("click", () => {
+      if (state.socket) {
+        state.socket.emit("leave");
+      }
+      showView("lobby");
+    });
+
+    // Handle Matched
+    async function handleMatched(data) {
+      state.currentRoom = data.roomId;
+      state.isInitiator = data.initiator;
+      state.partner = data.partner;
+
+      // Update UI Header
+      partnerName.textContent = data.partner.name || "Stranger";
+      partnerMood.textContent = data.partner.mood || "Curious";
+      partnerCountry.textContent = data.partner.country || "Worldwide";
+      partnerAvatar.style.backgroundColor = avatarColors[data.partner.avatar] || avatarColors.coral;
+      partnerAvatar.textContent = (data.partner.name || "S").slice(0, 1).toUpperCase();
+
+      // Shared tags
+      const partnerTags = data.partner.interests || [];
+      const common = state.interests.filter(t => partnerTags.includes(t));
+      sharedTagsContainer.innerHTML = common.map(t => `<span class="shared-tag">#${t}</span>`).join("");
+
+      // Clear previous messages and hide left banner
+      chatMessages.innerHTML = `<div class="system-msg">Connected with ${data.partner.name} from ${data.partner.country}! Say hello 👋</div>`;
+      partnerLeftBanner.classList.remove("show");
+      typingIndicator.style.display = "none";
+
+      showView("chat");
+      chatInput.focus();
+
+      // Voice setup if voice mode
+      if (state.mode === "voice") {
+        voiceBar.classList.add("active");
+        voiceStatusText.textContent = "Connecting audio...";
+        await setupVoiceCall();
+      } else {
+        voiceBar.classList.remove("active");
+      }
+    }
+
+    // WebRTC Voice Setup
+    async function setupVoiceCall() {
+      try {
+        if (!state.localStream) {
+          state.localStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
+        }
+      } catch (err) {
+        console.warn("Microphone access denied or unavailable:", err);
+        voiceStatusText.textContent = "Mic unavailable (text only)";
+        return;
+      }
+
+      cleanupPeerConnection();
+
+      state.peerConnection = new RTCPeerConnection({ iceServers: state.iceServers });
+
+      // Add local audio tracks
+      state.localStream.getAudioTracks().forEach(track => {
+        state.peerConnection.addTrack(track, state.localStream);
+      });
+
+      // Handle remote audio stream
+      state.peerConnection.ontrack = (event) => {
+        if (event.streams && event.streams[0]) {
+          remoteAudio.srcObject = event.streams[0];
+          voiceStatusText.textContent = "Voice Connected (Listening)";
+        }
+      };
+
+      // Handle ICE candidates
+      state.peerConnection.onicecandidate = (event) => {
+        if (event.candidate && state.socket) {
+          state.socket.emit("ice", event.candidate);
+        }
+      };
+
+      state.peerConnection.onconnectionstatechange = () => {
+        if (state.peerConnection.connectionState === "connected") {
+          voiceStatusText.textContent = "Voice Connected 🎙️";
+        } else if (state.peerConnection.connectionState === "disconnected") {
+          voiceStatusText.textContent = "Voice Disconnected";
+        }
+      };
+
+      // Initiator creates offer
+      if (state.isInitiator) {
+        try {
+          const offer = await state.peerConnection.createOffer();
+          await state.peerConnection.setLocalDescription(offer);
+          state.socket.emit("offer", offer);
+        } catch (err) {
+          console.error("Failed to create offer:", err);
+        }
+      }
+    }
+
+    async function handleReceiveOffer(offer) {
+      if (!state.peerConnection) {
+        await setupVoiceCall();
+      }
+      try {
+        await state.peerConnection.setRemoteDescription(new RTCSessionDescription(offer));
+        const answer = await state.peerConnection.createAnswer();
+        await state.peerConnection.setLocalDescription(answer);
+        state.socket.emit("answer", answer);
+      } catch (err) {
+        console.error("Failed to handle offer:", err);
+      }
+    }
+
+    function cleanupPeerConnection() {
+      if (state.peerConnection) {
+        state.peerConnection.close();
+        state.peerConnection = null;
+      }
+      remoteAudio.srcObject = null;
+    }
+
+    // Toggle Mic
+    btnToggleMic.addEventListener("click", () => {
+      if (!state.localStream) return;
+      state.isMuted = !state.isMuted;
+      state.localStream.getAudioTracks().forEach(track => {
+        track.enabled = !state.isMuted;
+      });
+      btnToggleMic.classList.toggle("muted", state.isMuted);
+      micIcon.textContent = state.isMuted ? "🔇" : "🎙️";
+      micText.textContent = state.isMuted ? "Unmute Mic" : "Mute Mic";
+    });
+
+    // Chat Messaging
+    function addMessage(text, sender, at = Date.now()) {
+      const row = document.createElement("div");
+      row.className = `msg-row ${sender}`;
+
+      const bubble = document.createElement("div");
+      bubble.className = "msg-bubble";
+      bubble.textContent = text;
+
+      const time = document.createElement("span");
+      time.className = "msg-time";
+      const d = new Date(at);
+      time.textContent = d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+
+      row.appendChild(bubble);
+      row.appendChild(time);
+      chatMessages.appendChild(row);
+      chatMessages.scrollTop = chatMessages.scrollHeight;
+    }
+
+    function sendMessage() {
+      const text = chatInput.value.trim();
+      if (!text || !state.socket) return;
+      state.socket.emit("message", text);
+      addMessage(text, "me");
+      chatInput.value = "";
+      if (state.isTyping) {
+        state.isTyping = false;
+        state.socket.emit("typing", false);
+      }
+    }
+
+    btnSend.addEventListener("click", sendMessage);
+    chatInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        sendMessage();
+      }
+    });
+
+    chatInput.addEventListener("input", () => {
+      if (!state.socket) return;
+      if (!state.isTyping) {
+        state.isTyping = true;
+        state.socket.emit("typing", true);
+      }
+      clearTimeout(state.typingTimeout);
+      state.typingTimeout = setTimeout(() => {
+        state.isTyping = false;
+        state.socket.emit("typing", false);
+      }, 1500);
+    });
+
+    // Partner Left Handler
+    function handlePartnerLeft(reason) {
+      cleanupPeerConnection();
+      partnerLeftBanner.classList.add("show");
+      let msg = "Stranger has left the conversation.";
+      if (reason === "skipped") msg = "Stranger skipped to the next person.";
+      if (reason === "blocked") msg = "Stranger was blocked.";
+      if (reason === "disconnected") msg = "Stranger lost connection.";
+      partnerLeftText.textContent = msg;
+      typingIndicator.style.display = "none";
+    }
+
+    // Skip / Next stranger
+    function skipToNext() {
+      cleanupPeerConnection();
+      partnerLeftBanner.classList.remove("show");
+      showView("searching");
+      if (state.socket) {
+        state.socket.emit("next");
+      }
+    }
+
+    btnSkip.addEventListener("click", skipToNext);
+    btnFindNext.addEventListener("click", skipToNext);
+
+    // Leave room
+    btnLeave.addEventListener("click", () => {
+      cleanupPeerConnection();
+      if (state.socket) state.socket.emit("leave");
+      showView("lobby");
+    });
+
+    // Block User
+    btnBlock.addEventListener("click", () => {
+      if (confirm("Block this stranger? You will never be matched with them again.")) {
+        cleanupPeerConnection();
+        if (state.socket) state.socket.emit("block");
+        showView("lobby");
+      }
+    });
+
+    // Report User Modal
+    btnReportModal.addEventListener("click", () => {
+      reportModal.classList.add("show");
+    });
+
+    btnCloseReport.addEventListener("click", () => {
+      reportModal.classList.remove("show");
+    });
+
+    btnSubmitReport.addEventListener("click", () => {
+      const reason = reportReason.value;
+      if (state.socket) state.socket.emit("report", reason);
+      reportModal.classList.remove("show");
+      alert("Thank you. Report submitted to moderation.");
+    });
+
+    // Tic-Tac-Toe Minigame
+    btnGame.addEventListener("click", () => {
+      gameModal.classList.add("show");
+      if (state.socket) state.socket.emit("game-start");
+    });
+
+    btnCloseGame.addEventListener("click", () => {
+      gameModal.classList.remove("show");
+    });
+
+    btnRestartGame.addEventListener("click", () => {
+      if (state.socket) state.socket.emit("game-start");
+    });
+
+    gameCells.forEach(cell => {
+      cell.addEventListener("click", () => {
+        const idx = parseInt(cell.dataset.index, 10);
+        if (state.socket) state.socket.emit("game-move", idx);
+      });
+    });
+
+    function renderGame(g) {
+      if (!g) return;
+      gameModal.classList.add("show");
+      const myId = state.socket.id;
+      const isMyTurn = g.turn === myId;
+      const mySymbol = g.x === myId ? "X" : "O";
+
+      g.board.forEach((val, i) => {
+        const cell = gameCells[i];
+        cell.textContent = val;
+        cell.className = "game-cell";
+        if (val) {
+          cell.classList.add("taken");
+          cell.classList.add(val.toLowerCase());
+        }
+      });
+
+      if (g.winner) {
+        if (g.winner === myId) {
+          gameStatusText.textContent = "🎉 You Won!";
+          gameStatusText.style.color = "var(--success)";
+        } else {
+          gameStatusText.textContent = "Stranger Won!";
+          gameStatusText.style.color = "var(--danger)";
+        }
+      } else if (g.draw) {
+        gameStatusText.textContent = "It's a draw! 🤝";
+        gameStatusText.style.color = "var(--warning)";
+      } else {
+        gameStatusText.textContent = isMyTurn ? `Your Turn (${mySymbol})` : "Stranger's Turn...";
+        gameStatusText.style.color = "var(--text-muted)";
+      }
+    }
+
+    // Keyboard Shortcuts
+    window.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && views.chat.classList.contains("active")) {
+        skipToNext();
+      }
+      if (e.key === " " && partnerLeftBanner.classList.contains("show") && document.activeElement !== chatInput) {
+        e.preventDefault();
+        skipToNext();
+      }
+    });
+  </script>
+</body>
+</html>

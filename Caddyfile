@@ -1,0 +1,9 @@
+# Airyap Caddyfile
+# Replace yourchat.com with your actual domain name pointed to your server IP.
+# Caddy handles automatic HTTPS / SSL certificate generation and renewal.
+
+yourchat.com {
+    reverse_proxy localhost:3000 {
+        header_up X-Forwarded-Proto {scheme}
+    }
+}
